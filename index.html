@@ -382,9 +382,86 @@
         .phone-home{width:76px;bottom:6px}
       }
 
+      /* ---------- The wake-up screen ----------
+         Her eyes are shut, then they open, then the screen fades away.
+         About 1.2s in total, and any tap, click, key or scroll skips it. */
+      #boot{position:fixed;inset:0;z-index:99999;background:#08080a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;opacity:1;transition:opacity .34s ease}
+      #boot.done{opacity:0;pointer-events:none}
+      #boot .boot-face{width:min(420px,74vw);aspect-ratio:470/220;filter:drop-shadow(0 0 26px rgba(96,186,255,.25));transform:scale(.94);transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .55s ease}
+      #boot svg{display:block;width:100%;height:100%}
+      #boot .boot-eye{opacity:0;transition:opacity .32s ease}
+      #boot .boot-lid{opacity:1;transition:opacity .3s ease}
+      #boot.awake .boot-face{transform:scale(1);filter:drop-shadow(0 0 34px rgba(96,186,255,.42))}
+      #boot.awake .boot-eye{opacity:1}
+      #boot.awake .boot-lid{opacity:0}
+      #boot .boot-hint{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,234,.38)}
+      @media (prefers-reduced-motion: reduce){
+        #boot .boot-face,#boot .boot-eye,#boot .boot-lid{transition:none}
+      }
+
+      /* ---------- She points at the section you are looking at ----------
+         A small glowing arrow beside her, turned toward that section. It
+         shows for a moment each time she arrives somewhere new, then goes. */
+      #aim{position:absolute;left:50%;top:36%;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none;opacity:0;z-index:6;
+           transform:translate(0,0) rotate(0deg) scale(.86);
+           transition:opacity .22s ease;
+           filter:drop-shadow(0 0 10px rgba(96,186,255,.6))}
+      #aim.on{opacity:1;transform:translate(var(--ax,0px),var(--ay,0px)) rotate(var(--ar,0deg)) scale(1)}
+      #aim svg{display:block;width:100%;height:100%}
+
 </style>
   </head>
   <body class="gate-lock">
+    <div id="boot" aria-hidden="true">
+      <div class="boot-face"><svg class="face" viewBox="310 280 470 220" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="bootEyeGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="12"/></filter>
+        <filter id="bootMouthGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3.5"/></filter>
+      </defs>
+      <g class="eye boot-eye">
+        <ellipse cx="403.5" cy="370" rx="69" ry="73" fill="none" stroke="#4DB2FF" stroke-width="22" filter="url(#bootEyeGlow)" opacity=".9"/>
+        <ellipse cx="403.5" cy="370" rx="66" ry="70" fill="none" stroke="#EDFBFF" stroke-width="20"/>
+        <circle class="pupil" cx="384.7" cy="344" r="8" fill="#FFFFFF"/>
+      </g>
+      <g class="eye boot-eye">
+        <ellipse cx="657.5" cy="370" rx="69" ry="73" fill="none" stroke="#4DB2FF" stroke-width="22" filter="url(#bootEyeGlow)" opacity=".9"/>
+        <ellipse cx="657.5" cy="370" rx="66" ry="70" fill="none" stroke="#EDFBFF" stroke-width="20"/>
+        <circle class="pupil" cx="638.7" cy="344" r="8" fill="#FFFFFF"/>
+      </g>
+      <g class="mouth">
+        <path class="mouth-smile" d="M 500 440 Q 530 463 560 440" fill="none" stroke="#7FDFFF" stroke-width="20" stroke-linecap="round" filter="url(#bootMouthGlow)" opacity=".4"/>
+        <path class="mouth-smile" d="M 500 440 Q 530 463 560 440" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+        <ellipse class="mouth-open" cx="530" cy="452" rx="30" ry="21" fill="#EDFBFF" filter="url(#bootMouthGlow)"/>
+      </g>
+    <g class="boot-lid"><path d="M352 370 H455" stroke="#EDFBFF" stroke-width="16" stroke-linecap="round" fill="none"/><path d="M606 370 H709" stroke="#EDFBFF" stroke-width="16" stroke-linecap="round" fill="none"/></g></svg></div>
+      <div class="boot-hint">tap to skip</div>
+    </div>
+    <script>
+    (function(){
+      var boot = document.getElementById("boot");
+      if(!boot) return;
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var finished = false;
+      function finish(){
+        if(finished) return; finished = true;
+        boot.classList.add("done");
+        setTimeout(function(){ if(boot.parentNode) boot.parentNode.removeChild(boot); }, 420);
+      }
+      function run(){
+        if(reduced){ setTimeout(finish, 240); return; }
+        requestAnimationFrame(function(){
+          setTimeout(function(){ boot.classList.add("awake"); }, 240);
+          setTimeout(finish, 1250);
+        });
+      }
+      if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", run); }
+      else { run(); }
+      ["click","touchstart","keydown","wheel"].forEach(function(ev){
+        window.addEventListener(ev, finish, {passive:true});
+      });
+    })();
+    </script>
+
     <!-- Start-with-sound gate: DARK first screen — Doma herself (the
          supplied transparent PNG, exactly as-is), enlarged — on a
          near-black background, Sound On/Off toggle, and the run prompt.
@@ -624,6 +701,7 @@
         <div class="b-text" id="b-text"></div>
       </div>
       <div class="drop-wrap">
+        <span id="aim" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M16 32 H46 M46 32 L35 21 M46 32 L35 43" stroke="#EDFBFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
         <div class="hover">
         <div class="lean">
         <!-- Doma is the supplied transparent PNG, used exactly as-is.
@@ -1091,6 +1169,7 @@
           syncPending = false;
           var sc = viewportScene();
           if(sc && sc !== currentScene) setScene(sc);
+          else if(aimEl && aimEl.classList.contains("on")) aimApply();
         });
       }
       window.addEventListener("scroll", syncScene, {passive:true});
@@ -1120,8 +1199,64 @@
         // She glides over to this scene's spot
         currentMoveKey = scene;
         moveDomaTo(scene);
-        // Box, typed text, voice and mouth: one sequence, paced by the audio
-        playLines(lines, el);
+        // She points at the section you are now looking at
+        pointAt(scene);
+        // Box, typed text, voice and mouth: one sequence, paced by the audio.
+        // Each section gets its line once per visit: coming back to a section
+        // she has already introduced, she only points and stays quiet.
+        if(!seenScene[scene]){
+          if(hasStarted) seenScene[scene] = 1;
+          playLines(lines, el);
+        } else {
+          if(el) el.textContent = sceneText(scene);
+          var bb = $("#bubble");
+          if(bb) bb.classList.add("closed");
+          var bt = $("#b-text");
+          if(bt) bt.textContent = "";
+        }
+      }
+
+      /* ---------- Pointing at the section in view ---------- */
+      var seenScene = {};
+      var aimEl = $("#aim");
+      var aimTimer = null;
+      function aimTarget(scene){
+        if(scene.indexOf("work") === 0){
+          var n = scene.slice(4);
+          return document.querySelector('.proj-slot[data-proj="' + n + '"]');
+        }
+        return document.getElementById(scene);
+      }
+      function aimGeometry(){
+        var t = aimTarget(currentScene);
+        if(!t || !aimEl) return null;
+        var d = document.getElementById("doma").getBoundingClientRect();
+        var r = t.getBoundingClientRect();
+        var cx = d.left + d.width / 2, cy = d.top + d.height * 0.4;
+        var tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+        var ang = Math.atan2(ty - cy, tx - cx);
+        return { ang: ang, dist: 64 };
+      }
+      function aimApply(){
+        var g = aimGeometry();
+        if(!g) return;
+        aimEl.style.setProperty("--ax", Math.round(Math.cos(g.ang) * g.dist) + "px");
+        aimEl.style.setProperty("--ay", Math.round(Math.sin(g.ang) * g.dist) + "px");
+        aimEl.style.setProperty("--ar", (g.ang * 180 / Math.PI).toFixed(1) + "deg");
+      }
+      var aimRaf = 0;
+      function aimLoop(){
+        if(!aimEl.classList.contains("on")){ aimRaf = 0; return; }
+        aimApply();
+        aimRaf = requestAnimationFrame(aimLoop);
+      }
+      function pointAt(scene){
+        if(!aimEl) return;
+        aimApply();
+        aimEl.classList.add("on");
+        if(!aimRaf) aimRaf = requestAnimationFrame(aimLoop);
+        clearTimeout(aimTimer);
+        aimTimer = setTimeout(function(){ aimEl.classList.remove("on"); }, 2600);
       }
 
       /* ---------- Doma movement: ONE fixed Doma, transform-only travel ----------
